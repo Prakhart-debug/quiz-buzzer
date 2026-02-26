@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<style>
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #111827;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+}
+.container { text-align: center; width: 90%; max-width: 400px; }
+.buzz-btn {
+    margin-top: 25px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    border: none;
+    background: #ef4444;
+    color: white;
+    font-size: 28px;
+    font-weight: 600;
+}
+.flash {
+    position: fixed;
+    inset: 0;
+    background: rgba(34,197,94,0.9);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 36px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+}
+.flash.show { opacity: 1; }
+.status { margin-top: 20px; font-size: 22px; }
+</style>
+</head>
+
+<body>
+<div class="flash" id="flash">QUIZ STARTED</div>
+
+<div class="container">
+    <h1>Quiz Buzzer</h1>
+    <input id="name" placeholder="Name" />
+    <button onclick="join()">Join</button>
+
+    <button class="buzz-btn" id="buzz">BUZZ</button>
+    <div class="status" id="status"></div>
+</div>
+
+<script>
+const ws = new WebSocket('ws://' + location.host);
+let player = null;
+let canBuzz = false;
+
+function join() {
+    player = name.value.trim();
+    if (!player) return;
+    ws.send(JSON.stringify({ type: 'REGISTER', player }));
+}
+
+buzz.onclick = () => {
+    if (!player || !canBuzz) return;
+    ws.send(JSON.stringify({ type: 'BUZZ', player }));
+};
+
+ws.onmessage = event => {
+    const data = JSON.parse(event.data);
+    if (data.type !== 'STATE') return;
+
+    if (data.quizState === 'RUNNING' && !window.quizRunning) {
+        triggerFlash();
+    }
+
+    window.quizRunning = (data.quizState === 'RUNNING');
+
+    if (data.questionOpen) {
+        canBuzz = true;
+        status.innerText = 'GO!';
+        playSound();
+    } else {
+        canBuzz = false;
+    }
+
+    if (data.winner) {
+        status.innerText = data.winner + ' buzzed first';
+    }
+
+    if (data.quizState === 'ENDED') {
+        status.innerText = 'Quiz Ended';
+    }
+};
+
+function triggerFlash() {
+    flash.classList.add('show');
+    setTimeout(() => flash.classList.remove('show'), 700);
+}
+
+function playSound() {
+    const audio = new Audio('https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg');
+    audio.play();
+}
+</script>
+</body>
+</html>

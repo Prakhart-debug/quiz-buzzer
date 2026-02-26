@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Host Panel</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #0f172a;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+.container { width: 90%; max-width: 520px; text-align: center; }
+button {
+    width: 100%;
+    padding: 18px;
+    border-radius: 12px;
+    border: none;
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    cursor: pointer;
+}
+.start { background: #22c55e; color: black; }
+.end { background: #ef4444; color: white; }
+.open { background: #3b82f6; color: white; }
+.reset { background: #f59e0b; color: black; }
+.state { margin: 15px 0; font-size: 20px; }
+</style>
+</head>
+
+<body>
+<div class="container">
+    <h1>Host Panel</h1>
+
+    <button class="start" onclick="send('START_QUIZ')">Start Quizzing</button>
+    <button class="end" onclick="send('END_QUIZ')">End Quizzing</button>
+
+    <button class="open" onclick="send('OPEN_QUESTION')">Open Question</button>
+    <button class="reset" onclick="send('RESET')">Reset</button>
+
+    <div class="state" id="state"></div>
+</div>
+
+<script>
+const ws = new WebSocket('ws://' + location.host);
+
+function send(type) {
+    ws.send(JSON.stringify({ type }));
+}
+
+ws.onmessage = event => {
+    const data = JSON.parse(event.data);
+    if (data.type !== 'STATE') return;
+
+    state.innerText = 'Quiz State: ' + data.quizState;
+};
+</script>
+</body>
+</html>
